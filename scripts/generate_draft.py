@@ -14,7 +14,7 @@ def request_openai(prompt):
     key = os.environ.get("OPENAI_API_KEY")
     if not key:
         raise RuntimeError("OPENAI_API_KEY is not configured")
-    model = os.environ.get("OPENAI_MODEL", "gpt-6.3-astra")
+    model = os.environ.get("OPENAI_MODEL") or "gpt-6.3-astra"
     payload = {
         "model": model,
         "tools": [{"type": "web_search", "search_context_size": "medium"}],
