@@ -1,0 +1,20 @@
+name: Uptime monitor
+on:
+  schedule:
+    - cron: "17 */6 * * *"
+  workflow_dispatch:
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check homepage
+        env:
+          SITE_URL: ${{ vars.SITE_URL }}
+        run: |
+          if [ -z "$SITE_URL" ]; then
+            echo "SITE_URL repository variable is not configured; monitoring skipped."
+            exit 0
+          fi
+          code=$(curl -L -sS -o /dev/null -w "%{http_code}" --max-time 30 "$SITE_URL")
+          echo "HTTP status: $code"
+          test "$code" -ge 200 -a "$code" -lt 400
