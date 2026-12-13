@@ -1,4 +1,5 @@
 name: Deploy SmartChoice India to GitHub Pages
+# Re-run deployment after enabling Pages in repository settings.
 
 on:
   push:
