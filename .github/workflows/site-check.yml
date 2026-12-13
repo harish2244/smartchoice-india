@@ -1,0 +1,23 @@
+name: Site quality checks
+on:
+  push:
+    branches: [main, master]
+  pull_request:
+  workflow_dispatch:
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Check required launch files
+        run: |
+          test -f index.html
+          test -f assets/site.css
+          test -f editorial/WORKFLOW.md
+          grep -q "SmartChoice" index.html
+      - name: Check for obvious secret leakage
+        run: |
+          if grep -RIE "(sk-[A-Za-z0-9]{20,}|AKIA[0-9A-Z]{16}|ftp_password=)" --exclude-dir=.git .; then
+            echo "Potential secret detected"
+            exit 1
+          fi
