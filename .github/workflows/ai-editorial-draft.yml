@@ -1,0 +1,41 @@
+name: AI editorial research and drafting
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: "30 3 * * 1"
+permissions:
+  contents: write
+  pull-requests: write
+concurrency:
+  group: ai-editorial-draft
+  cancel-in-progress: false
+jobs:
+  generate:
+    if: ${{ secrets.OPENAI_API_KEY != '' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - name: Generate one sourced article draft
+        env:
+          OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
+          OPENAI_MODEL: ${{ vars.OPENAI_MODEL }}
+        run: python scripts/generate_draft.py
+      - name: Create editorial review pull request
+        uses: peter-evans/create-pull-request@v7
+        with:
+          token: ${{ secrets.GITHUB_TOKEN }}
+          commit-message: "Create AI-assisted sourced editorial draft"
+          branch: automation/ai-editorial-draft
+          delete-branch: true
+          title: "AI-assisted article draft — editorial review required"
+          body: |
+            Automated research-assisted draft.
+            - Verify every source and material claim.
+            - Check India-specific accuracy and usefulness.
+            - Do not merge if product prices, specifications or citations are unverified.
+            - No affiliate links or fabricated hands-on testing are permitted.
+          labels: editorial-review
+      - name: Report no draft
+        if: always()
+        run: echo "If no PR was created, inspect the job logs for a skipped run or quality-gate failure."
