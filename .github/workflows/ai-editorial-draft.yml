@@ -11,7 +11,6 @@ concurrency:
   cancel-in-progress: false
 jobs:
   generate:
-    if: ${{ secrets.OPENAI_API_KEY != '' }}
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
@@ -20,7 +19,12 @@ jobs:
         env:
           OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
           OPENAI_MODEL: ${{ vars.OPENAI_MODEL }}
-        run: python scripts/generate_draft.py
+        run: |
+          if [ -z "$OPENAI_API_KEY" ]; then
+            echo "::notice::AI drafting is waiting for the OPENAI_API_KEY Actions secret."
+            exit 0
+          fi
+          python scripts/generate_draft.py
       - name: Create editorial review pull request
         uses: peter-evans/create-pull-request@v7
         with:
@@ -36,6 +40,3 @@ jobs:
             - Do not merge if product prices, specifications or citations are unverified.
             - No affiliate links or fabricated hands-on testing are permitted.
           labels: editorial-review
-      - name: Report no draft
-        if: always()
-        run: echo "If no PR was created, inspect the job logs for a skipped run or quality-gate failure."
