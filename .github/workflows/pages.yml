@@ -1,0 +1,56 @@
+name: Deploy SmartChoice India to GitHub Pages
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
+jobs:
+  deploy:
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Prepare project-site paths
+        run: |
+          mkdir -p _site
+          rsync -av --exclude='.git' --exclude='.github' --exclude='_site' ./ _site/
+          python3 - <<'PY'
+          from pathlib import Path
+          import re
+
+          base = "/smartchoice-india"
+          for path in Path("_site").rglob("*.html"):
+              text = path.read_text(encoding="utf-8")
+              text = re.sub(r'(href|src)="/(?!/)', lambda m: m.group(1) + '="' + base + '/', text)
+              path.write_text(text, encoding="utf-8")
+          PY
+          # Keep the project sitemap and robots paths aligned with the Pages URL.
+          if [ -f _site/robots.txt ]; then
+            sed -i 's#https://[^ ]*/sitemap.xml#https://harish2244.github.io/smartchoice-india/sitemap.xml#g' _site/robots.txt
+          fi
+
+      - name: Configure Pages
+        uses: actions/configure-pages@v5
+
+      - name: Upload site artifact
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: _site
+
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v4
